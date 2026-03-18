@@ -1,0 +1,213 @@
+@model ArttekIKPanel.Models.ViewModels.MasrafRaporVM
+@{ ViewData["Title"] = "Masraf Takibi"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-receipt me-2 text-warning"></i>Masraf Takibi</h1>
+        <p class="page-subtitle">@ViewBag.Ay/@ViewBag.Yil dönemi</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Ekle" class="btn btn-warning btn-sm">
+            <i class="bi bi-plus me-1"></i>Masraf Ekle
+        </a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Muhasebe"))
+        {
+            <a asp-action="ExcelIndir" asp-route-ay="@Model.Ay" asp-route-yil="@Model.Yil" class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </a>
+            <a asp-action="PdfIndir" asp-route-ay="@Model.Ay" asp-route-yil="@Model.Yil" class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Ay seçici -->
+<div class="card-arttek mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="d-flex align-items-center gap-3">
+            <label class="form-label mb-0 fw-500">Dönem:</label>
+            <select name="ay" class="form-select form-select-sm" style="width:120px" onchange="this.form.submit()">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    <option value="@m" selected="@(m == Model.Ay)">
+                        @{ var ayAdi = new DateTime(2000, m, 1).ToString("MMMM", new System.Globalization.CultureInfo("tr-TR")); }
+                        @ayAdi
+                    </option>
+                }
+            </select>
+            <select name="yil" class="form-select form-select-sm" style="width:100px" onchange="this.form.submit()">
+                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 3; y--)
+                {
+                    <option value="@y" selected="@(y == Model.Yil)">@y</option>
+                }
+            </select>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <!-- Toplam -->
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-warning">@Model.ToplamTutar.ToString("N0") ₺</div>
+                    <div class="stat-label">Bu Dönem Toplam</div>
+                    @if (Model.GecenAyToplam > 0)
+                    {
+                        var fark = (Model.ToplamTutar - Model.GecenAyToplam);
+                        <small class="@(fark > 0 ? "text-danger" : "text-success")">
+                            <i class="bi bi-arrow-@(fark > 0 ? "up" : "down")"></i>
+                            Geçen aya göre @Math.Abs(fark).ToString("N0") ₺ @(fark > 0 ? "fazla" : "az")
+                        </small>
+                    }
+                </div>
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-wallet2"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-secondary">@Model.Masraflar.Count</div>
+                    <div class="stat-label">Toplam Kayıt</div>
+                </div>
+                <div class="stat-icon bg-secondary bg-opacity-10 text-secondary"><i class="bi bi-list-ul"></i></div>
+            </div>
+        </div>
+    </div>
+    @if (Model.KategoriBazli.Any())
+    {
+        var enYuksek = Model.KategoriBazli.OrderByDescending(k => k.Value).First();
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="stat-value text-info">@enYuksek.Value.ToString("N0") ₺</div>
+                        <div class="stat-label">En Yüksek: @enYuksek.Key</div>
+                    </div>
+                    <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-pie-chart"></i></div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="row g-3">
+    <!-- Masraf tablosu -->
+    <div class="col-lg-8">
+        <div class="card-arttek">
+            <div class="card-header"><i class="bi bi-table me-2"></i>Masraf Kayıtları</div>
+            <div class="table-responsive">
+                <table class="table table-arttek">
+                    <thead>
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Personel</th>
+                            <th>Kategori</th>
+                            <th>Açıklama</th>
+                            <th class="text-end">Tutar</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.Masraflar)
+                        {
+                            <tr>
+                                <td>@m.MasrafTarihi.ToString("dd.MM")</td>
+                                <td>@m.PersonelAdSoyad</td>
+                                <td><span class="badge bg-light text-dark">@m.Kategori</span></td>
+                                <td>@(m.IsletmeAdi ?? "—")</td>
+                                <td class="text-end fw-500">@m.Tutar.ToString("N2") ₺</td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(m.FisGorselUrl))
+                                    {
+                                        <a href="@m.FisGorselUrl" target="_blank" class="btn btn-sm btn-outline-info" title="Fiş Görüntüle">
+                                            <i class="bi bi-image"></i>
+                                        </a>
+                                    }
+                                    @if (User.IsInRole("Admin") || User.IsInRole("Muhasebe"))
+                                    {
+                                        <form asp-action="Sil" method="post" class="d-inline ms-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@m.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                    data-confirm="Bu masraf kaydını silmek istediğinize emin misiniz?">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Masraflar.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">Bu dönemde masraf kaydı bulunmuyor.</td></tr>
+                        }
+                    </tbody>
+                    @if (Model.Masraflar.Any())
+                    {
+                        <tfoot>
+                            <tr class="table-light">
+                                <td colspan="4" class="fw-600 text-end">TOPLAM:</td>
+                                <td class="text-end fw-700">@Model.ToplamTutar.ToString("N2") ₺</td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Kategori grafiği -->
+    <div class="col-lg-4">
+        <div class="card-arttek">
+            <div class="card-header"><i class="bi bi-pie-chart me-2"></i>Kategori Dağılımı</div>
+            <div class="card-body">
+                @if (Model.KategoriBazli.Any())
+                {
+                    <canvas id="kategoriChart" style="max-height:200px"></canvas>
+                    <div class="mt-3">
+                        @foreach (var k in Model.KategoriBazli.OrderByDescending(x => x.Value))
+                        {
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span>@k.Key</span>
+                                <span class="fw-500">@k.Value.ToString("N0") ₺</span>
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center text-muted py-4">Veri yok</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+@if (Model.KategoriBazli.Any())
+{
+    var labels = Model.KategoriBazli.Keys.ToArray();
+    var values = Model.KategoriBazli.Values.ToArray();
+    <text>
+    const ctx = document.getElementById('kategoriChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(labels)),
+            datasets: [{ data: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(values)),
+                backgroundColor: ['#3b82f6','#f59e0b','#10b981','#ef4444','#8b5cf6','#06b6d4','#f97316','#6b7280'],
+                borderWidth: 2, borderColor: '#fff' }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+    });
+    </text>
+}
+</script>
+}

@@ -1,0 +1,31 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+*.swp
+
+## ASP.NET
+wwwroot/lib/
+appsettings.Development.json
+appsettings.Production.json
+appsettings.Local.json
+
+## Secrets
+**/secrets.json
+**/*.pfx
+**/*.key
+
+## Build / Publish
+publish/
+*.nupkg
+
+## IDE
+.idea/
+.vscode/settings.json
+*.DS_Store
+
+## Logs
+*.log
+logs/

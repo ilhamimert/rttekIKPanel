@@ -1,0 +1,190 @@
+@model ArttekIKPanel.Models.Entities.StokKalem
+@{ ViewData["Title"] = Model.Ad; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-box-seam me-2 text-info"></i>@Model.Ad</h1>
+        <p class="page-subtitle">@Model.Kategori • @(Model.Marka ?? "") @(Model.Model != null ? "/ " + Model.Model : "")</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Duzenle" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
+                <i class="bi bi-pencil me-1"></i>Düzenle
+            </a>
+            <a asp-action="QrOlustur" asp-route-id="@Model.Id" class="btn btn-outline-info btn-sm">
+                <i class="bi bi-qr-code me-1"></i>QR Oluştur
+            </a>
+        }
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card-arttek text-center p-4 mb-3">
+            <div class="fs-1 mb-2 @(Model.MevcutAdet == 0 ? "text-danger" : Model.MevcutAdet <= Model.KritikStokSeviyesi ? "text-warning" : "text-success")">
+                @Model.MevcutAdet
+            </div>
+            <div class="text-muted small">Mevcut Adet</div>
+            <div class="mt-2">
+                @if (Model.MevcutAdet == 0)
+                {
+                    <span class="badge bg-danger">Stokta Yok</span>
+                }
+                else if (Model.MevcutAdet <= Model.KritikStokSeviyesi)
+                {
+                    <span class="badge bg-warning text-dark">Kritik Seviye</span>
+                }
+                else
+                {
+                    <span class="badge bg-success">Normal</span>
+                }
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.QrKodUrl))
+            {
+                <div class="mt-3">
+                    <img src="@Model.QrKodUrl" style="width:120px;height:120px" title="QR Kod" />
+                    <div class="text-muted small mt-1">QR Kod</div>
+                </div>
+            }
+        </div>
+
+        @if (User.IsInRole("Admin"))
+        {
+            <!-- Stok Giriş -->
+            <div class="card-arttek mb-3">
+                <div class="card-header text-success"><i class="bi bi-arrow-down-circle me-1"></i>Stok Girişi</div>
+                <div class="card-body">
+                    <form asp-action="StokGiris" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="StokKalemId" value="@Model.Id" />
+                        <input type="hidden" name="GirisMi" value="true" />
+                        <div class="mb-2">
+                            <input type="number" name="Adet" class="form-control form-control-sm" placeholder="Adet" min="1" required />
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" name="Aciklama" class="form-control form-control-sm" placeholder="Açıklama (opsiyonel)" />
+                        </div>
+                        <button type="submit" class="btn btn-success btn-sm w-100">
+                            <i class="bi bi-plus me-1"></i>Giriş Ekle
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Stok Çıkış -->
+            <div class="card-arttek mb-3">
+                <div class="card-header text-danger"><i class="bi bi-arrow-up-circle me-1"></i>Stok Çıkışı</div>
+                <div class="card-body">
+                    <form asp-action="StokCikis" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="StokKalemId" value="@Model.Id" />
+                        <input type="hidden" name="GirisMi" value="false" />
+                        <div class="mb-2">
+                            <input type="number" name="Adet" class="form-control form-control-sm" placeholder="Adet" min="1" max="@Model.MevcutAdet" required />
+                        </div>
+                        <div class="mb-2">
+                            <input type="text" name="Aciklama" class="form-control form-control-sm" placeholder="Açıklama" />
+                        </div>
+                        <button type="submit" class="btn btn-danger btn-sm w-100" @(Model.MevcutAdet == 0 ? "disabled" : "")>
+                            <i class="bi bi-dash me-1"></i>Çıkış Ekle
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-8">
+        <!-- Ürün Bilgileri -->
+        <div class="card-arttek mb-3">
+            <div class="card-header"><i class="bi bi-info-circle me-2"></i>Ürün Bilgileri</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4"><div class="text-muted small">Seri No</div><div class="fw-500">@(Model.SeriNo ?? "—")</div></div>
+                    <div class="col-md-4"><div class="text-muted small">Kritik Seviye</div><div class="fw-500">@Model.KritikStokSeviyesi</div></div>
+                    <div class="col-md-4"><div class="text-muted small">Birim Fiyat</div><div class="fw-500">@(Model.BirimFiyat.HasValue ? Model.BirimFiyat.Value.ToString("N2") + " ₺" : "—")</div></div>
+                    @if (!string.IsNullOrEmpty(Model.Aciklama))
+                    {
+                        <div class="col-12"><div class="text-muted small">Açıklama</div><div>@Model.Aciklama</div></div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Aktif Zimmetler -->
+        @if (Model.ZimmetKayitlari?.Any(z => z.IadeTarihi == null) == true)
+        {
+            <div class="card-arttek mb-3">
+                <div class="card-header"><i class="bi bi-person-check me-2 text-warning"></i>Aktif Zimmetler</div>
+                <div class="table-responsive">
+                    <table class="table table-arttek">
+                        <thead><tr><th>Personel</th><th>Teslim Tarihi</th><th>Notlar</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var z in Model.ZimmetKayitlari.Where(z => z.IadeTarihi == null))
+                            {
+                                <tr>
+                                    <td>@z.Personel?.AdSoyad</td>
+                                    <td>@z.TeslimTarihi.ToString("dd.MM.yyyy")</td>
+                                    <td>@(z.Notlar ?? "—")</td>
+                                    <td>
+                                        @if (User.IsInRole("Admin"))
+                                        {
+                                            <form asp-action="ZimmetIade" method="post" class="d-inline">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="zimmetId" value="@z.Id" />
+                                                <input type="hidden" name="stokId" value="@Model.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success"
+                                                        data-confirm="İade onaylansın mı?">
+                                                    <i class="bi bi-arrow-return-left"></i> İade
+                                                </button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <!-- Stok Hareketleri -->
+        <div class="card-arttek">
+            <div class="card-header"><i class="bi bi-clock-history me-2"></i>Son Hareketler</div>
+            <div class="table-responsive">
+                <table class="table table-arttek">
+                    <thead><tr><th>Tarih</th><th>Tür</th><th>Adet</th><th>Açıklama</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in Model.Hareketler?.OrderByDescending(x => x.IslemTarihi).Take(15) ?? Enumerable.Empty<ArttekIKPanel.Models.Entities.StokHareket>())
+                        {
+                            <tr>
+                                <td>@h.IslemTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>
+                                    @if (h.GirisMi)
+                                    {
+                                        <span class="badge bg-success"><i class="bi bi-arrow-down"></i> Giriş</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger"><i class="bi bi-arrow-up"></i> Çıkış</span>
+                                    }
+                                </td>
+                                <td class="@(h.GirisMi ? "text-success" : "text-danger") fw-500">
+                                    @(h.GirisMi ? "+" : "-")@h.Adet
+                                </td>
+                                <td>@(h.Aciklama ?? "—")</td>
+                            </tr>
+                        }
+                        @if (!Model.Hareketler?.Any() == true)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">Henüz hareket yok.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

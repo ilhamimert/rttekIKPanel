@@ -1,0 +1,82 @@
+@model ArttekIKPanel.Models.ViewModels.BankaHesapListeVM
+@{ ViewData["Title"] = "Banka Hesapları"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-bank me-2 text-primary"></i>Banka Hesapları</h1>
+        <p class="page-subtitle">Hesap hareketlerini takip et, Excel ile içe aktar</p>
+    </div>
+    <a asp-action="HesapEkle" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus me-1"></i>Hesap Ekle
+    </a>
+</div>
+
+@if (!Model.Hesaplar.Any())
+{
+    <div class="card-arttek">
+        <div class="card-body text-center py-5">
+            <i class="bi bi-bank fs-1 text-muted mb-3 d-block"></i>
+            <h5 class="text-muted">Henüz banka hesabı eklenmemiş</h5>
+            <p class="text-muted small">Garanti hesabınızı ekleyip Excel ile işlem geçmişini yükleyin.</p>
+            <a asp-action="HesapEkle" class="btn btn-primary mt-2">
+                <i class="bi bi-plus me-1"></i>İlk Hesabı Ekle
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var h in Model.Hesaplar)
+        {
+            <div class="col-md-6 col-lg-4">
+                <div class="card-arttek h-100">
+                    <div class="card-body">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="stat-icon bg-primary bg-opacity-10 text-primary me-3">
+                                <i class="bi bi-bank"></i>
+                            </div>
+                            <div>
+                                <h6 class="mb-0 fw-600">@h.HesapAdi</h6>
+                                <small class="text-muted">@h.BankaAdi</small>
+                            </div>
+                        </div>
+                        @if (!string.IsNullOrEmpty(h.IBAN))
+                        {
+                            <div class="small text-muted mb-2">
+                                <i class="bi bi-credit-card me-1"></i>
+                                @(h.IBAN.Length > 10 ? h.IBAN[..4] + " **** **** " + h.IBAN[^4..] : h.IBAN)
+                            </div>
+                        }
+                        <div class="d-flex justify-content-between mb-3">
+                            <div>
+                                <div class="fw-700 fs-5">@h.SonBakiye.ToString("N2") ₺</div>
+                                <small class="text-muted">Son Bakiye</small>
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-500">@h.ToplamHareket</div>
+                                <small class="text-muted">Toplam İşlem</small>
+                            </div>
+                        </div>
+                        @if (h.EslenmemisHareket > 0)
+                        {
+                            <div class="alert alert-warning py-1 px-2 small mb-3">
+                                <i class="bi bi-exclamation-circle me-1"></i>
+                                <strong>@h.EslenmemisHareket</strong> eşlenmemiş işlem var
+                            </div>
+                        }
+                        @if (h.SonIslemTarihi.HasValue)
+                        {
+                            <small class="text-muted d-block mb-3">
+                                <i class="bi bi-clock me-1"></i>Son işlem: @h.SonIslemTarihi.Value.ToString("dd.MM.yyyy")
+                            </small>
+                        }
+                        <a asp-action="Hareketler" asp-route-id="@h.Id" class="btn btn-outline-primary btn-sm w-100">
+                            <i class="bi bi-list-ul me-1"></i>Hareketleri Görüntüle
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

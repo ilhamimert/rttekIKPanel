@@ -1,0 +1,43 @@
+@model ArttekIKPanel.Models.ViewModels.ZimmetFormVM
+@{ ViewData["Title"] = "Zimmet Et"; }
+
+<div class="page-header">
+    <div><h1 class="page-title"><i class="bi bi-person-check me-2 text-warning"></i>Zimmet Et</h1></div>
+    <a asp-action="Detay" asp-route-id="@Model.StokKalemId" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-5">
+        <div class="card-arttek">
+            <div class="card-header"><i class="bi bi-box-seam me-2"></i>@Model.StokAdi</div>
+            <div class="card-body">
+                <form asp-action="Zimmet" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="StokKalemId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="PersonelId" class="form-label">Zimmet Edilecek Personel</label>
+                        <select asp-for="PersonelId" class="form-select" asp-items="ViewBag.Personeller">
+                            <option value="">-- Personel Seçin --</option>
+                        </select>
+                        <span asp-validation-for="PersonelId" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="Notlar" class="form-label">Notlar</label>
+                        <textarea asp-for="Notlar" class="form-control" rows="3" placeholder="Opsiyonel not..."></textarea>
+                    </div>
+
+                    <div class="alert alert-info small">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Zimmet sonrası PDF tutanağı oluşturulacaktır.
+                    </div>
+
+                    <button type="submit" class="btn btn-warning w-100">
+                        <i class="bi bi-check-circle me-2"></i>Zimmeti Onayla
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,79 @@
+@model ArttekIKPanel.Models.ViewModels.MaasEkleVM
+@{ ViewData["Title"] = "Ödeme Kaydı Ekle"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-plus-circle me-2"></i>Ödeme Kaydı Ekle</h1>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card-arttek">
+            <div class="card-body">
+                <form asp-action="Ekle" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label">Personel <span class="text-danger">*</span></label>
+                        <select asp-for="PersonelId" asp-items="ViewBag.PersonelList" class="form-select">
+                            <option value="">-- Seçiniz --</option>
+                        </select>
+                        <span asp-validation-for="PersonelId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Ay <span class="text-danger">*</span></label>
+                            <select asp-for="Ay" class="form-select">
+                                @for (int m = 1; m <= 12; m++)
+                                {
+                                    var ayAdi = new DateTime(2000, m, 1).ToString("MMMM", new System.Globalization.CultureInfo("tr-TR"));
+                                    <option value="@m">@ayAdi</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Yıl <span class="text-danger">*</span></label>
+                            <select asp-for="Yil" class="form-select">
+                                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 3; y--)
+                                {
+                                    <option value="@y">@y</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Brüt Maaş (₺) <span class="text-danger">*</span></label>
+                            <input asp-for="BrutMaas" class="form-control" type="number" step="0.01" min="0" />
+                            <span asp-validation-for="BrutMaas" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label">Net Maaş (₺) <span class="text-danger">*</span></label>
+                            <input asp-for="NetMaas" class="form-control" type="number" step="0.01" min="0" />
+                            <span asp-validation-for="NetMaas" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Ödeme Kapsamı</label>
+                        <select asp-for="OdemeKapsami" class="form-select"
+                                asp-items="Html.GetEnumSelectList<ArttekIKPanel.Models.Enums.OdemeKapsami>()"></select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Notlar</label>
+                        <textarea asp-for="Notlar" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-save me-2"></i>Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

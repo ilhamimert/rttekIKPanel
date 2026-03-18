@@ -1,0 +1,127 @@
+@model List<ArttekIKPanel.Models.Entities.StokKalem>
+@{ ViewData["Title"] = "Stok & Demirbaş"; var filtre = ViewBag.Filtre as string; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">
+            <i class="bi bi-box-seam me-2 text-info"></i>
+            @(filtre == "kritik" ? "Kritik Stoklar" : "Stok & Demirbaş")
+        </h1>
+        <p class="page-subtitle">Toplam @Model.Count kalem</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Ekle" class="btn btn-info btn-sm text-white">
+                <i class="bi bi-plus me-1"></i>Yeni Kalem
+            </a>
+        }
+        <a asp-action="ExcelIndir" class="btn btn-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </a>
+        @if (filtre == "kritik")
+        {
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">Tüm Stok</a>
+        }
+        else
+        {
+            <a asp-action="Index" asp-route-filtre="kritik" class="btn btn-outline-danger btn-sm">
+                <i class="bi bi-exclamation-triangle me-1"></i>Kritik Stoklar
+            </a>
+        }
+    </div>
+</div>
+
+@if (filtre == "kritik" && !Model.Any())
+{
+    <div class="card-arttek">
+        <div class="card-body text-center py-5 text-success">
+            <i class="bi bi-check-circle fs-1 d-block mb-3"></i>
+            <h5>Tüm stoklar yeterli seviyede!</h5>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card-arttek">
+        <div class="card-header">
+            <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Ürün ara..." style="max-width:280px">
+        </div>
+        <div class="table-responsive">
+            <table class="table table-arttek" id="stokTable">
+                <thead>
+                    <tr>
+                        <th>Ürün Adı</th>
+                        <th>Kategori</th>
+                        <th>Marka / Model</th>
+                        <th class="text-center">Mevcut</th>
+                        <th class="text-center">Kritik Seviye</th>
+                        <th>Durum</th>
+                        <th class="text-end">Birim Fiyat</th>
+                        <th class="text-center">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-500">@s.Ad</div>
+                                @if (!string.IsNullOrEmpty(s.SeriNo))
+                                {
+                                    <div class="text-muted small">S/N: @s.SeriNo</div>
+                                }
+                            </td>
+                            <td><span class="badge bg-light text-dark">@s.Kategori</span></td>
+                            <td>@(s.Marka ?? "") @(s.Model != null ? "/" + s.Model : "")</td>
+                            <td class="text-center fw-600 @(s.MevcutAdet == 0 ? "text-danger" : s.MevcutAdet <= s.KritikStokSeviyesi ? "text-warning" : "")">
+                                @s.MevcutAdet
+                            </td>
+                            <td class="text-center text-muted">@s.KritikStokSeviyesi</td>
+                            <td>
+                                @if (s.MevcutAdet == 0)
+                                {
+                                    <span class="badge bg-danger">Stokta Yok</span>
+                                }
+                                else if (s.MevcutAdet <= s.KritikStokSeviyesi)
+                                {
+                                    <span class="badge bg-warning text-dark">Kritik</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Normal</span>
+                                }
+                            </td>
+                            <td class="text-end">@(s.BirimFiyat.HasValue ? s.BirimFiyat.Value.ToString("N2") + " ₺" : "—")</td>
+                            <td class="text-center">
+                                <a asp-action="Detay" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary" title="Detay">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                @if (User.IsInRole("Admin"))
+                                {
+                                    <a asp-action="Zimmet" asp-route-id="@s.Id" class="btn btn-sm btn-outline-secondary ms-1" title="Zimmet Et">
+                                        <i class="bi bi-person-check"></i>
+                                    </a>
+                                    <a asp-action="QrOlustur" asp-route-id="@s.Id" class="btn btn-sm btn-outline-info ms-1" title="QR Oluştur">
+                                        <i class="bi bi-qr-code"></i>
+                                    </a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+document.getElementById('searchInput')?.addEventListener('input', function () {
+    var q = this.value.toLowerCase();
+    document.querySelectorAll('#stokTable tbody tr').forEach(function(row) {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+});
+</script>
+}

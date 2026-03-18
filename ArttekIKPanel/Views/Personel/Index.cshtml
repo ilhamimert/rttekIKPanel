@@ -1,0 +1,102 @@
+@model List<ArttekIKPanel.Models.ViewModels.PersonelListeVM>
+@{ ViewData["Title"] = "Personel"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-people me-2 text-primary"></i>Personel Listesi</h1>
+        <p class="page-subtitle">Toplam @Model.Count aktif personel</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Ekle" class="btn btn-primary btn-sm">
+                <i class="bi bi-person-plus me-1"></i>Yeni Personel
+            </a>
+            <a asp-action="ExcelIndir" class="btn btn-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </a>
+            <a asp-action="PdfIndir" class="btn btn-danger btn-sm">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
+        }
+    </div>
+</div>
+
+<div class="card-arttek">
+    <div class="card-header">
+        <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="İsim, departman veya pozisyon ara..." style="max-width:300px">
+    </div>
+    <div class="table-responsive">
+        <table class="table table-arttek" id="personelTable">
+            <thead>
+                <tr>
+                    <th>Personel</th>
+                    <th>Departman</th>
+                    <th>Pozisyon</th>
+                    <th>İşe Giriş</th>
+                    <th>Durum</th>
+                    <th class="text-center">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model)
+                {
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="avatar text-white d-flex align-items-center justify-content-center"
+                                     style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);font-size:0.8rem;font-weight:600;flex-shrink:0">
+                                    @p.AdSoyad.Substring(0, 1)
+                                </div>
+                                <div>
+                                    <div class="fw-600" style="font-weight:600">@p.AdSoyad</div>
+                                    @if (p.DenemeSurecindeMi)
+                                    {
+                                        <span class="badge bg-info text-white" style="font-size:0.65rem">Deneme</span>
+                                    }
+                                </div>
+                            </div>
+                        </td>
+                        <td>@(p.Departman ?? "-")</td>
+                        <td>@(p.Pozisyon ?? "-")</td>
+                        <td>@p.IseGirisTarihi.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <span class="badge-durum @(p.AktifMi ? "badge-onaylandi" : "badge-reddedildi")">
+                                @(p.AktifMi ? "Aktif" : "Pasif")
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <a asp-action="Detay" asp-route-id="@p.Id" class="btn btn-sm btn-outline-primary" title="Detay">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a asp-action="Duzenle" asp-route-id="@p.Id" class="btn btn-sm btn-outline-secondary ms-1" title="Düzenle">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                                <form asp-action="Sil" asp-route-id="@p.Id" method="post" class="d-inline ms-1">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Pasife Al"
+                                            data-confirm="@p.AdSoyad adlı personeli pasife almak istediğinize emin misiniz?">
+                                        <i class="bi bi-person-dash"></i>
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+document.getElementById('searchInput').addEventListener('input', function () {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#personelTable tbody tr').forEach(function (row) {
+        row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+});
+</script>
+}

@@ -1,0 +1,89 @@
+@model ArttekIKPanel.Models.ViewModels.IzinTalepFormVM
+@{ ViewData["Title"] = "İzin Talebi Oluştur"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-calendar-plus me-2 text-success"></i>Yeni İzin Talebi</h1>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card-arttek">
+            <div class="card-header"><i class="bi bi-calendar3 me-2"></i>Talep Bilgileri</div>
+            <div class="card-body">
+                <form asp-action="Ekle" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                    @if (User.IsInRole("Admin"))
+                    {
+                        <div class="mb-3">
+                            <label asp-for="PersonelId" class="form-label">Personel</label>
+                            <select asp-for="PersonelId" class="form-select" asp-items="ViewBag.Personeller">
+                                <option value="">-- Personel Seçin --</option>
+                            </select>
+                        </div>
+                    }
+                    else
+                    {
+                        <input type="hidden" asp-for="PersonelId" />
+                    }
+
+                    <div class="mb-3">
+                        <label asp-for="IzinTuru" class="form-label">İzin Türü</label>
+                        <select asp-for="IzinTuru" class="form-select"
+                                asp-items="Html.GetEnumSelectList<ArttekIKPanel.Models.Enums.IzinTuru>()"></select>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="BaslangicTarihi" class="form-label">Başlangıç</label>
+                            <input asp-for="BaslangicTarihi" class="form-control" type="date" id="basDate" onchange="calcDays()" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="BitisTarihi" class="form-label">Bitiş</label>
+                            <input asp-for="BitisTarihi" class="form-control" type="date" id="bitDate" onchange="calcDays()" />
+                        </div>
+                    </div>
+
+                    <div id="gunSayisiInfo" class="alert alert-info py-2 small mb-3" style="display:none">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Toplam: <strong id="gunSayisi">0</strong> gün izin
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Aciklama" class="form-label">Açıklama (opsiyonel)</label>
+                        <textarea asp-for="Aciklama" class="form-control" rows="3"></textarea>
+                    </div>
+
+                    <div class="mb-4" id="doktorRaporuDiv">
+                        <label class="form-label">Doktor Raporu (Hastalık izni için)</label>
+                        <input asp-for="DoktorRaporu" class="form-control" type="file" />
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-send me-2"></i>Talebi Gönder
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+function calcDays() {
+    var bas = document.getElementById('basDate').value;
+    var bit = document.getElementById('bitDate').value;
+    if (bas && bit) {
+        var diff = Math.round((new Date(bit) - new Date(bas)) / 86400000) + 1;
+        if (diff > 0) {
+            document.getElementById('gunSayisi').textContent = diff;
+            document.getElementById('gunSayisiInfo').style.display = '';
+        }
+    }
+}
+</script>
+}

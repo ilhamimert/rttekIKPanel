@@ -1,0 +1,352 @@
+@model ArttekIKPanel.Models.ViewModels.MaasListeVM
+@{ ViewData["Title"] = "Maaş & Ödeme Yönetimi"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-bank me-2 text-success"></i>Maaş & Ödeme Yönetimi</h1>
+        <p class="page-subtitle">@Model.Yil / @Model.Ay dönemi</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Ekle" class="btn btn-primary btn-sm"><i class="bi bi-plus me-1"></i>Manuel Ekle</a>
+
+        <form asp-action="AylikListeOlustur" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ay"  value="@Model.Ay" />
+            <input type="hidden" name="yil" value="@Model.Yil" />
+            <button type="submit" class="btn btn-success btn-sm"
+                    data-confirm="Tüm aktif personel için bu ay maaş listesi oluşturulsun mu?">
+                <i class="bi bi-people me-1"></i>Maaş Listesi Oluştur
+            </button>
+        </form>
+
+        <form asp-action="MasrafListesiOlustur" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="ay"  value="@Model.Ay" />
+            <input type="hidden" name="yil" value="@Model.Yil" />
+            <button type="submit" class="btn btn-warning btn-sm"
+                    data-confirm="Bu döneme ait masraflar geri ödeme listesine eklensin mi?">
+                <i class="bi bi-receipt me-1"></i>Masraf Listesi Oluştur
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Dönem + Kapsam Filtresi -->
+<div class="card-arttek mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="d-flex align-items-center gap-3 flex-wrap">
+            <label class="form-label mb-0 fw-500">Dönem:</label>
+            <select name="ay" class="form-select form-select-sm" style="width:130px" onchange="this.form.submit()">
+                @for (int m = 1; m <= 12; m++)
+                {
+                    <option value="@m" selected="@(m == Model.Ay)">
+                        @{ var ayAdi = new DateTime(2000, m, 1).ToString("MMMM", new System.Globalization.CultureInfo("tr-TR")); }
+                        @ayAdi
+                    </option>
+                }
+            </select>
+            <select name="yil" class="form-select form-select-sm" style="width:100px" onchange="this.form.submit()">
+                @for (int y = DateTime.Now.Year; y >= DateTime.Now.Year - 3; y--)
+                {
+                    <option value="@y" selected="@(y == Model.Yil)">@y</option>
+                }
+            </select>
+            <select name="kapsam" class="form-select form-select-sm" style="width:180px" onchange="this.form.submit()">
+                @foreach (var k in Enum.GetValues<ArttekIKPanel.Models.Enums.OdemeKapsami>())
+                {
+                    <option value="@k" selected="@(k == Model.Kapsam)">@k</option>
+                }
+            </select>
+        </form>
+    </div>
+</div>
+
+<!-- Özet Kartlar -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-success">@Model.ToplamNet.ToString("N0") ₺</div>
+                    <div class="stat-label">Toplam Net Ödeme</div>
+                </div>
+                <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-cash-stack"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-primary">@Model.ToplamBrut.ToString("N0") ₺</div>
+                    <div class="stat-label">Toplam Brüt</div>
+                </div>
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-graph-up"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-warning">@Model.BekleyenSayisi</div>
+                    <div class="stat-label">Bekleyen</div>
+                </div>
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-hourglass-split"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-info">@Model.OdenenSayisi</div>
+                    <div class="stat-label">Ödendi</div>
+                </div>
+                <div class="stat-icon bg-info bg-opacity-10 text-info"><i class="bi bi-check-circle"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- Ödeme Tablosu -->
+    <div class="col-lg-8">
+        <div class="card-arttek">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-table me-2"></i>Ödeme Listesi</span>
+                @if (Model.Odemeler.Any(o => o.Durum == ArttekIKPanel.Models.Enums.MaasOdemeDurumu.Bekliyor))
+                {
+                    <button class="btn btn-sm btn-outline-primary" onclick="hepsiniSec()">
+                        <i class="bi bi-check-all me-1"></i>Tümünü Seç
+                    </button>
+                }
+            </div>
+            <div class="table-responsive">
+                <table class="table table-arttek" id="odemeTablosu">
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" id="tumunuSec" /></th>
+                            <th>Personel</th>
+                            <th>Banka / IBAN</th>
+                            <th class="text-end">Net Tutar</th>
+                            <th>Durum</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var o in Model.Odemeler)
+                        {
+                            <tr>
+                                <td>
+                                    @if (o.Durum == ArttekIKPanel.Models.Enums.MaasOdemeDurumu.Bekliyor)
+                                    {
+                                        <input type="checkbox" class="odeme-cb" value="@o.Id" />
+                                    }
+                                </td>
+                                <td><strong>@o.PersonelAdSoyad</strong></td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(o.IBAN))
+                                    {
+                                        <span class="badge bg-light text-dark me-1">@(o.BankaAdi ?? "—")</span>
+                                        <small class="text-muted">@(o.IBAN.Length > 10 ? o.IBAN[..10] + "..." : o.IBAN)</small>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger small"><i class="bi bi-exclamation-circle"></i> IBAN yok</span>
+                                    }
+                                </td>
+                                <td class="text-end fw-600">@o.NetMaas.ToString("N2") ₺</td>
+                                <td>
+                                    @{
+                                        var durumClass = o.Durum switch {
+                                            ArttekIKPanel.Models.Enums.MaasOdemeDurumu.Odendi   => "success",
+                                            ArttekIKPanel.Models.Enums.MaasOdemeDurumu.Bekliyor => "warning",
+                                            _ => "secondary"
+                                        };
+                                    }
+                                    <span class="badge bg-@durumClass">@o.Durum</span>
+                                    @if (o.OdemeTarihi.HasValue)
+                                    {
+                                        <small class="text-muted d-block">@o.OdemeTarihi.Value.ToString("dd.MM.yyyy")</small>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    @if (o.Durum == ArttekIKPanel.Models.Enums.MaasOdemeDurumu.Bekliyor)
+                                    {
+                                        <button class="btn btn-sm btn-outline-success me-1"
+                                                onclick="odemeOnayla(@o.Id, @Model.Ay, @Model.Yil)"
+                                                title="Ödendi İşaretle">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    }
+                                    <form asp-action="Sil" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id"  value="@o.Id" />
+                                        <input type="hidden" name="ay"  value="@Model.Ay" />
+                                        <input type="hidden" name="yil" value="@Model.Yil" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                                data-confirm="Bu kaydı silmek istiyor musunuz?">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.Odemeler.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-4">Bu dönemde ödeme kaydı bulunmuyor.</td></tr>
+                        }
+                    </tbody>
+                    @if (Model.Odemeler.Any())
+                    {
+                        <tfoot>
+                            <tr class="table-light">
+                                <td colspan="3" class="fw-600 text-end">TOPLAM NET:</td>
+                                <td class="text-end fw-700">@Model.ToplamNet.ToString("N2") ₺</td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tfoot>
+                    }
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Banka Dosyası İndir -->
+    <div class="col-lg-4">
+        <div class="card-arttek">
+            <div class="card-header"><i class="bi bi-download me-2"></i>Banka Ödeme Dosyası</div>
+            <div class="card-body">
+                <form asp-action="OdemeDosyasiIndir" method="post" id="dosyaForm">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Ay"     value="@Model.Ay" />
+                    <input type="hidden" name="Yil"    value="@Model.Yil" />
+                    <input type="hidden" name="Kapsam" value="@Model.Kapsam" />
+                    <div id="seciliIdlerContainer"></div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-500">Banka Formatı</label>
+                        <select name="BankaAdi" class="form-select">
+                            <option value="Garanti">Garanti BBVA (XML)</option>
+                            <option value="IsBankasi">İş Bankası (TXT)</option>
+                            <option value="Akbank">Akbank (CSV)</option>
+                            <option value="Ziraat">Ziraat Bankası (XML)</option>
+                            <option value="QNBFinansbank">QNB Finansbank (XML)</option>
+                            <option value="ISO20022" selected>ISO 20022 pain.001 (Evrensel)</option>
+                        </select>
+                    </div>
+
+                    <div class="alert alert-info small p-2 mb-3">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Seçili personel yoksa <strong>tüm bekleyen ödemeler</strong> dosyaya eklenir.
+                    </div>
+
+                    <div class="mb-3 small">
+                        <strong>Format Bilgisi:</strong>
+                        <ul class="mt-1 ps-3 mb-0">
+                            <li>XML: Banka porteline yükle</li>
+                            <li>TXT: İş Bankası kurumsal sistemi</li>
+                            <li>CSV: Akbank porteli / Excel ile aç</li>
+                            <li>pain.001: Çoğu bankada geçerli evrensel format</li>
+                        </ul>
+                    </div>
+
+                    <button type="submit" class="btn btn-success w-100">
+                        <i class="bi bi-file-earmark-arrow-down me-2"></i>Dosyayı İndir
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- IBAN Eksik Uyarısı -->
+        @{
+            var ibanEksik = Model.Odemeler.Where(o => string.IsNullOrEmpty(o.IBAN)).ToList();
+        }
+        @if (ibanEksik.Any())
+        {
+            <div class="card-arttek mt-3 border-warning">
+                <div class="card-header text-warning"><i class="bi bi-exclamation-triangle me-2"></i>IBAN Eksik</div>
+                <div class="card-body p-2">
+                    <p class="small text-muted mb-2">Aşağıdaki personelin IBAN bilgisi eksik, ödeme dosyasına dahil edilemez:</p>
+                    @foreach (var p in ibanEksik)
+                    {
+                        <div class="d-flex justify-content-between align-items-center small py-1 border-bottom">
+                            <span>@p.PersonelAdSoyad</span>
+                            <a asp-controller="Personel" asp-action="Duzenle" asp-route-id="@p.PersonelId"
+                               class="btn btn-xs btn-outline-warning">IBAN Ekle</a>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Ödendi Modal -->
+<div class="modal fade" id="odemeModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ödeme Onayla</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="DurumGuncelle" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <input type="hidden" name="id"    id="modalOdemeId" />
+                    <input type="hidden" name="durum" value="Odendi" />
+                    <input type="hidden" name="ay"    id="modalAy" />
+                    <input type="hidden" name="yil"   id="modalYil" />
+                    <div class="mb-2">
+                        <label class="form-label small">Banka Referans No (opsiyonel)</label>
+                        <input type="text" name="referansNo" class="form-control form-control-sm"
+                               placeholder="Örn: 2026031800123" />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-sm btn-success">Ödendi İşaretle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    // Checkbox yönetimi
+    document.getElementById('tumunuSec')?.addEventListener('change', function () {
+        document.querySelectorAll('.odeme-cb').forEach(cb => cb.checked = this.checked);
+        guncelleSec();
+    });
+
+    document.querySelectorAll('.odeme-cb').forEach(cb =>
+        cb.addEventListener('change', guncelleSec));
+
+    function guncelleSec() {
+        const container = document.getElementById('seciliIdlerContainer');
+        container.innerHTML = '';
+        document.querySelectorAll('.odeme-cb:checked').forEach(cb => {
+            const inp = document.createElement('input');
+            inp.type = 'hidden';
+            inp.name = 'SeciliIds';
+            inp.value = cb.value;
+            container.appendChild(inp);
+        });
+    }
+
+    function hepsiniSec() {
+        document.querySelectorAll('.odeme-cb').forEach(cb => cb.checked = true);
+        document.getElementById('tumunuSec').checked = true;
+        guncelleSec();
+    }
+
+    function odemeOnayla(id, ay, yil) {
+        document.getElementById('modalOdemeId').value = id;
+        document.getElementById('modalAy').value = ay;
+        document.getElementById('modalYil').value = yil;
+        new bootstrap.Modal(document.getElementById('odemeModal')).show();
+    }
+</script>
+}

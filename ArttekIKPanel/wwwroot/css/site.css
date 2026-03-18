@@ -1,0 +1,220 @@
+* { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+body { background-color: #f0f2f5; margin: 0; }
+
+/* ── Sidebar ── */
+#wrapper { min-height: 100vh; display: flex; }
+
+.sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: linear-gradient(180deg, #1a2035 0%, #1f2b47 100%);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 1000;
+    transition: width 0.25s ease;
+    overflow: hidden;
+}
+.sidebar.collapsed { width: 60px; }
+.sidebar.collapsed .sidebar-section,
+.sidebar.collapsed .sidebar-link span,
+.sidebar.collapsed .sidebar-brand span,
+.sidebar.collapsed .sidebar-footer .small { display: none; }
+
+#content { margin-left: 240px; transition: margin-left 0.25s ease; min-height: 100vh; }
+#content.expanded { margin-left: 60px; }
+
+.sidebar-brand {
+    padding: 20px 16px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #fff;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    white-space: nowrap;
+}
+
+.sidebar-nav { flex: 1; padding: 8px 0; overflow-y: auto; }
+
+.sidebar-section {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: rgba(255,255,255,0.4);
+    padding: 16px 16px 4px;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 16px;
+    color: rgba(255,255,255,0.75);
+    text-decoration: none;
+    font-size: 0.88rem;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+.sidebar-link:hover { background: rgba(255,255,255,0.08); color: #fff; }
+.sidebar-link.active { background: rgba(99,179,237,0.15); color: #63b3ed; border-right: 3px solid #63b3ed; }
+.sidebar-link i { font-size: 1rem; width: 20px; text-align: center; flex-shrink: 0; }
+
+.sidebar-footer { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px; }
+
+/* ── Top Navbar ── */
+.top-navbar {
+    background: #fff;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 10px 20px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+/* ── Main Content ── */
+.main-content { padding: 24px; }
+
+/* ── Stat Cards ── */
+.stat-card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px 24px;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    transition: transform 0.2s, box-shadow 0.2s;
+    height: 100%;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+.stat-card .stat-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+}
+.stat-card .stat-value { font-size: 1.8rem; font-weight: 700; line-height: 1; }
+.stat-card .stat-label { font-size: 0.8rem; color: #6b7280; margin-top: 4px; }
+
+/* ── Cards ── */
+.card-arttek {
+    background: #fff;
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    overflow: hidden;
+}
+.card-arttek .card-header {
+    background: transparent;
+    border-bottom: 1px solid #f3f4f6;
+    padding: 16px 20px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.card-arttek .card-body { padding: 20px; }
+
+/* ── Tables ── */
+.table-arttek { font-size: 0.875rem; margin-bottom: 0; }
+.table-arttek th {
+    background: #f8fafc;
+    font-weight: 600;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6b7280;
+    border-bottom: 2px solid #e5e7eb;
+    padding: 12px 16px;
+}
+.table-arttek td { padding: 12px 16px; vertical-align: middle; border-color: #f3f4f6; }
+.table-arttek tbody tr:hover { background: #f8fafc; }
+
+/* ── Badges ── */
+.badge-durum {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.badge-beklemede { background-color: #fef3c7; color: #92400e; }
+.badge-onaylandi { background-color: #d1fae5; color: #065f46; }
+.badge-reddedildi { background-color: #fee2e2; color: #991b1b; }
+.badge-kritik { background-color: #fee2e2; color: #991b1b; }
+.badge-normal { background-color: #d1fae5; color: #065f46; }
+
+/* ── Page Header ── */
+.page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+.page-title { font-size: 1.4rem; font-weight: 700; color: #111827; margin: 0; }
+.page-subtitle { font-size: 0.85rem; color: #6b7280; margin-top: 2px; }
+
+/* ── Forms ── */
+.form-label { font-weight: 500; font-size: 0.875rem; color: #374151; }
+.form-control, .form-select {
+    border-radius: 8px;
+    border-color: #d1d5db;
+    font-size: 0.875rem;
+    padding: 8px 12px;
+}
+.form-control:focus, .form-select:focus {
+    border-color: #63b3ed;
+    box-shadow: 0 0 0 3px rgba(99,179,237,0.15);
+}
+
+/* ── Notification cards ── */
+.notif-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-left: 4px solid;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    font-size: 0.875rem;
+    text-decoration: none;
+    color: inherit;
+    transition: background 0.15s;
+}
+.notif-card:hover { background: #f8fafc; color: inherit; }
+.notif-card.warning { border-color: #f59e0b; }
+.notif-card.danger  { border-color: #ef4444; }
+.notif-card.info    { border-color: #3b82f6; }
+.notif-card.success { border-color: #10b981; }
+
+/* ── Login Page ── */
+.login-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #1a2035 0%, #2563eb 100%);
+    display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+}
+.login-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+    .sidebar { width: 60px; }
+    .sidebar .sidebar-section,
+    .sidebar .sidebar-link span,
+    .sidebar .sidebar-brand span { display: none; }
+    #content { margin-left: 60px; }
+    .main-content { padding: 16px; }
+}

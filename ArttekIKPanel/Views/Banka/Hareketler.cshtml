@@ -1,0 +1,327 @@
+@model ArttekIKPanel.Models.ViewModels.BankaHareketListeVM
+@{ ViewData["Title"] = "Banka Hareketleri"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-list-ul me-2 text-primary"></i>@Model.HesapAdi</h1>
+        <p class="page-subtitle">@Model.BankaAdi — Banka Hareketleri</p>
+    </div>
+    <div class="d-flex gap-2">
+        <form asp-action="OtomatikEslestir" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="hesapId" value="@Model.HesapId" />
+            <button type="submit" class="btn btn-warning btn-sm">
+                <i class="bi bi-magic me-1"></i>Otomatik Eşleştir
+            </button>
+        </form>
+        <button class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#taniModal" title="Dosya içeriğini analiz et">
+            <i class="bi bi-bug me-1"></i>Tanı
+        </button>
+        <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#excelModal">
+            <i class="bi bi-file-earmark-excel me-1"></i>Excel Yükle
+        </button>
+        <form asp-action="TumunuSil" method="post" class="d-inline"
+              onsubmit="return confirm('Tüm hareketler silinecek. Emin misiniz?')">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="hesapId" value="@Model.HesapId" />
+            <button type="submit" class="btn btn-danger btn-sm">
+                <i class="bi bi-trash me-1"></i>Tümünü Sil
+            </button>
+        </form>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Hesaplar
+        </a>
+    </div>
+</div>
+
+<!-- Özet -->
+<div class="row g-3 mb-3">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-success">@Model.ToplamGiris.ToString("N0") ₺</div>
+                    <div class="stat-label">Toplam Giriş</div>
+                </div>
+                <div class="stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-arrow-down-circle"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-danger">@Model.ToplamCikis.ToString("N0") ₺</div>
+                    <div class="stat-label">Toplam Çıkış</div>
+                </div>
+                <div class="stat-icon bg-danger bg-opacity-10 text-danger"><i class="bi bi-arrow-up-circle"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value text-primary">@Model.Hareketler.Count</div>
+                    <div class="stat-label">Toplam İşlem</div>
+                </div>
+                <div class="stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-receipt"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="stat-value @(Model.EslenmemisCount > 0 ? "text-warning" : "text-success")">
+                        @Model.EslenmemisCount
+                    </div>
+                    <div class="stat-label">Eşlenmemiş</div>
+                </div>
+                <div class="stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-question-circle"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filtreler -->
+<div class="card-arttek mb-3">
+    <div class="card-body py-2">
+        <form method="get" class="d-flex align-items-center gap-2 flex-wrap">
+            <input type="hidden" name="id" value="@Model.HesapId" />
+            <input name="ara" class="form-control form-control-sm" style="width:200px"
+                   placeholder="Açıklama ara..." value="@Model.AramaMetni" />
+            <select name="durum" class="form-select form-select-sm" style="width:160px">
+                <option value="">Tüm Durumlar</option>
+                @foreach (var d in Enum.GetValues<ArttekIKPanel.Models.Entities.EslestirmeDurumu>())
+                {
+                    <option value="@d" selected="@(d == Model.FiltreDurum)">@d</option>
+                }
+            </select>
+            <select name="tur" class="form-select form-select-sm" style="width:130px">
+                <option value="">Giriş + Çıkış</option>
+                <option value="Alacak" selected="@(Model.FiltreHareketTuru == ArttekIKPanel.Models.Entities.HareketTuru.Alacak)">Giriş (Alacak)</option>
+                <option value="Borc"   selected="@(Model.FiltreHareketTuru == ArttekIKPanel.Models.Entities.HareketTuru.Borc)">Çıkış (Borç)</option>
+            </select>
+            <input name="baslangic" type="date" class="form-control form-control-sm" style="width:140px"
+                   value="@Model.BaslangicTarihi?.ToString("yyyy-MM-dd")" />
+            <input name="bitis" type="date" class="form-control form-control-sm" style="width:140px"
+                   value="@Model.BitisTarihi?.ToString("yyyy-MM-dd")" />
+            <button type="submit" class="btn btn-primary btn-sm">
+                <i class="bi bi-search me-1"></i>Filtrele
+            </button>
+            <a asp-action="Hareketler" asp-route-id="@Model.HesapId" class="btn btn-outline-secondary btn-sm">Temizle</a>
+        </form>
+    </div>
+</div>
+
+<!-- Hareket Tablosu -->
+<div class="card-arttek">
+    <div class="table-responsive">
+        <table class="table table-arttek" id="hareketTablosu">
+            <thead>
+                <tr>
+                    <th>Tarih</th>
+                    <th>Açıklama</th>
+                    <th class="text-end">Giriş</th>
+                    <th class="text-end">Çıkış</th>
+                    <th class="text-end">Bakiye</th>
+                    <th>Eşleştirme</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var h in Model.Hareketler)
+                {
+                    <tr class="@(h.EslestirmeDurumu == ArttekIKPanel.Models.Entities.EslestirmeDurumu.Eslenmedi ? "table-warning bg-opacity-25" : "")">
+                        <td class="text-nowrap">@h.IslemTarihi.ToString("dd.MM.yyyy")</td>
+                        <td>
+                            <span class="small">@h.Aciklama</span>
+                            @if (!string.IsNullOrEmpty(h.PersonelAdSoyad))
+                            {
+                                <small class="text-primary d-block"><i class="bi bi-person me-1"></i>@h.PersonelAdSoyad</small>
+                            }
+                        </td>
+                        <td class="text-end text-success fw-500">
+                            @if (h.HareketTuru == ArttekIKPanel.Models.Entities.HareketTuru.Alacak)
+                            { @h.Tutar.ToString("N2") <text> ₺</text> }
+                        </td>
+                        <td class="text-end text-danger fw-500">
+                            @if (h.HareketTuru == ArttekIKPanel.Models.Entities.HareketTuru.Borc)
+                            { @h.Tutar.ToString("N2") <text> ₺</text> }
+                        </td>
+                        <td class="text-end text-muted small">@h.Bakiye.ToString("N2") ₺</td>
+                        <td>
+                            @{
+                                var (bagde, ikon) = h.EslestirmeDurumu switch {
+                                    ArttekIKPanel.Models.Entities.EslestirmeDurumu.Maas              => ("success",  "cash-stack"),
+                                    ArttekIKPanel.Models.Entities.EslestirmeDurumu.Masraf             => ("warning",  "receipt"),
+                                    ArttekIKPanel.Models.Entities.EslestirmeDurumu.MasrafGeriBodeme   => ("info",     "arrow-return-left"),
+                                    ArttekIKPanel.Models.Entities.EslestirmeDurumu.Diger              => ("secondary","tag"),
+                                    ArttekIKPanel.Models.Entities.EslestirmeDurumu.Atlandi            => ("light",   "x-circle"),
+                                    _                                                                  => ("warning",  "question-circle")
+                                };
+                            }
+                            <span class="badge bg-@bagde text-@(bagde == "light" ? "dark" : "white")">
+                                <i class="bi bi-@ikon me-1"></i>@h.EslestirmeDurumu
+                            </span>
+                        </td>
+                        <td>
+                            <button class="btn btn-sm btn-outline-secondary"
+                                    onclick="eslestirAc(@h.Id, '@h.EslestirmeDurumu', @(h.PersonelId?.ToString() ?? "null"))"
+                                    title="Eşleştir">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <form asp-action="HareketiSil" method="post" class="d-inline ms-1">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id"       value="@h.Id" />
+                                <input type="hidden" name="hesapId"  value="@Model.HesapId" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger"
+                                        data-confirm="Bu işlemi silmek istiyor musunuz?">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Hareketler.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-5">
+                            <i class="bi bi-inbox fs-2 d-block mb-2"></i>
+                            Hareket bulunamadı. Excel dosyası yükleyin.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Excel Yükle Modal -->
+<div class="modal fade" id="excelModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-file-earmark-excel me-2 text-success"></i>Garanti Excel Yükle</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="ExcelYukle" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="HesapId" value="@Model.HesapId" />
+                <div class="modal-body">
+                    <div class="alert alert-info small">
+                        <strong>Nasıl indirirsiniz?</strong><br>
+                        Garanti İnternet Bankacılığı → Hesaplar → İşlem Geçmişi →
+                        İstediğiniz tarih aralığını seçin → <strong>Excel</strong> butonuna tıklayın.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-500">Excel Dosyası (.xlsx / .xls)</label>
+                        <input type="file" name="DosyaFile" class="form-control" accept=".xlsx,.xls" required />
+                    </div>
+                    <div class="small text-muted">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Daha önce yüklenen kayıtlar tekrar eklenmez (duplicate kontrolü).
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">İptal</button>
+                    <button type="submit" class="btn btn-success btn-sm">
+                        <i class="bi bi-upload me-1"></i>Yükle & Analiz Et
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Tanı Modal -->
+<div class="modal fade" id="taniModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title"><i class="bi bi-bug me-2"></i>Dosya Tanı</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Tani" method="post" enctype="multipart/form-data" target="_blank">
+                @Html.AntiForgeryToken()
+                <div class="modal-body">
+                    <p class="small text-muted">Garanti'den indirdiğiniz dosyayı seçin — içeriğini analiz edip sütun isimlerini göreceğiz.</p>
+                    <input type="file" name="dosya" class="form-control form-control-sm" accept=".xlsx,.xls" required />
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-sm btn-info">Analiz Et (yeni sekme)</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Manuel Eşleştirme Modal -->
+<div class="modal fade" id="eslestirModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title">İşlemi Eşleştir</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="eslestirBody">
+                <div class="mb-3">
+                    <label class="form-label small">Kategori</label>
+                    <select id="eslDurum" class="form-select form-select-sm">
+                        <option value="Eslenmedi">Eşlenmedi</option>
+                        <option value="Maas">Maaş</option>
+                        <option value="MasrafGeriBodeme">Masraf Geri Ödeme</option>
+                        <option value="Masraf">Masraf</option>
+                        <option value="Diger">Diğer</option>
+                        <option value="Atlandi">Atla</option>
+                    </select>
+                </div>
+                <div class="mb-3" id="personelSecDiv">
+                    <label class="form-label small">Personel (opsiyonel)</label>
+                    <select id="eslPersonel" class="form-select form-select-sm">
+                        <option value="">-- Seçiniz --</option>
+                        @* Personel listesi JS ile doldurulacak *@
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small">Not</label>
+                    <input type="text" id="eslNot" class="form-control form-control-sm" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="eslestirKaydet()">Kaydet</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let aktifHareketId = null;
+
+    // Personel listesi ViewBag'dan JSON olarak alınır
+    const personelData = @Html.Raw(ViewBag.PersonelJson ?? "[]");
+
+    function eslestirAc(id, durum, personelId) {
+        aktifHareketId = id;
+        document.getElementById('eslDurum').value = durum;
+        if (personelId) document.getElementById('eslPersonel').value = personelId;
+        new bootstrap.Modal(document.getElementById('eslestirModal')).show();
+    }
+
+    async function eslestirKaydet() {
+        if (!aktifHareketId) return;
+        const data = new FormData();
+        data.append('HareketId', aktifHareketId);
+        data.append('EslestirmeDurumu', document.getElementById('eslDurum').value);
+        data.append('PersonelId', document.getElementById('eslPersonel').value);
+        data.append('Notlar', document.getElementById('eslNot').value);
+        data.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+
+        const res = await fetch('/Banka/ManuelEslestir', { method: 'POST', body: data });
+        if (res.ok) location.reload();
+    }
+</script>
+}

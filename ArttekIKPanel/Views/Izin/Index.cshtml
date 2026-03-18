@@ -1,0 +1,152 @@
+@model List<ArttekIKPanel.Models.ViewModels.IzinListeVM>
+@{ ViewData["Title"] = "İzin Yönetimi"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-calendar-check me-2 text-success"></i>İzin Yönetimi</h1>
+        <p class="page-subtitle">Toplam @Model.Count talep</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Ekle" class="btn btn-success btn-sm">
+            <i class="bi bi-calendar-plus me-1"></i>Yeni Talep
+        </a>
+        @if (User.IsInRole("Admin") || User.IsInRole("Muhasebe"))
+        {
+            <a asp-action="ExcelIndir" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-file-earmark-excel me-1"></i>Excel
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Filtre sekmeleri -->
+<ul class="nav nav-pills mb-3" id="izinFilter">
+    <li class="nav-item"><a class="nav-link active" href="#" data-filter="hepsi">Tümü (@Model.Count)</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" data-filter="Beklemede">Bekleyen (@Model.Count(x => x.Durum == ArttekIKPanel.Models.Enums.IzinDurumu.Beklemede))</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" data-filter="Onaylandi">Onaylı (@Model.Count(x => x.Durum == ArttekIKPanel.Models.Enums.IzinDurumu.Onaylandi))</a></li>
+    <li class="nav-item"><a class="nav-link" href="#" data-filter="Reddedildi">Reddedilen (@Model.Count(x => x.Durum == ArttekIKPanel.Models.Enums.IzinDurumu.Reddedildi))</a></li>
+</ul>
+
+<div class="card-arttek">
+    <div class="table-responsive">
+        <table class="table table-arttek" id="izinTable">
+            <thead>
+                <tr>
+                    <th>Personel</th>
+                    <th>İzin Türü</th>
+                    <th>Başlangıç</th>
+                    <th>Bitiş</th>
+                    <th>Gün</th>
+                    <th>Durum</th>
+                    <th>Talep Tarihi</th>
+                    @if (User.IsInRole("Admin")) { <th class="text-center">Onay</th> }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model)
+                {
+                    <tr data-durum="@i.Durum">
+                        <td class="fw-500">@i.PersonelAdSoyad</td>
+                        <td>@i.IzinTuru</td>
+                        <td>@i.BaslangicTarihi.ToString("dd.MM.yyyy")</td>
+                        <td>@i.BitisTarihi.ToString("dd.MM.yyyy")</td>
+                        <td><span class="badge bg-secondary">@i.GunSayisi gün</span></td>
+                        <td>
+                            <span class="badge-durum @(i.Durum == ArttekIKPanel.Models.Enums.IzinDurumu.Beklemede ? "badge-beklemede" : i.Durum == ArttekIKPanel.Models.Enums.IzinDurumu.Onaylandi ? "badge-onaylandi" : "badge-reddedildi")">
+                                @i.Durum
+                            </span>
+                        </td>
+                        <td>@i.TalepTarihi.ToString("dd.MM.yyyy")</td>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <td class="text-center">
+                                @if (i.Durum == ArttekIKPanel.Models.Enums.IzinDurumu.Beklemede)
+                                {
+                                    <button class="btn btn-sm btn-success" onclick="izinOnayla(@i.Id, true)" title="Onayla">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-danger ms-1" onclick="izinOnayla(@i.Id, false)" title="Reddet">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">@(i.OnaylayanNot ?? "—")</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Onay Modal -->
+@if (User.IsInRole("Admin"))
+{
+    <div class="modal fade" id="onayModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-action="Onayla" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" id="modalIzinId" name="Id" />
+                    <input type="hidden" id="modalOnayla" name="Onayla" />
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalBaslik">İzin Onayı</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Not (opsiyonel)</label>
+                            <textarea name="Not" class="form-control" rows="3" placeholder="Onay/ret gerekçesi..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">İptal</button>
+                        <button type="submit" class="btn" id="modalOnayBtn">Onayla</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+<script>
+// Filtre
+document.querySelectorAll('[data-filter]').forEach(function(btn) {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        var filter = this.dataset.filter;
+        document.querySelectorAll('#izinTable tbody tr').forEach(function(row) {
+            row.style.display = (filter === 'hepsi' || row.dataset.durum === filter) ? '' : 'none';
+        });
+    });
+});
+
+@if (User.IsInRole("Admin"))
+{
+    <text>
+    function izinOnayla(id, onayla) {
+        document.getElementById('modalIzinId').value = id;
+        document.getElementById('modalOnayla').value = onayla;
+        var btn = document.getElementById('modalOnayBtn');
+        var baslik = document.getElementById('modalBaslik');
+        if (onayla) {
+            btn.className = 'btn btn-success';
+            btn.textContent = 'Onayla';
+            baslik.textContent = 'İzin Onayla';
+        } else {
+            btn.className = 'btn btn-danger';
+            btn.textContent = 'Reddet';
+            baslik.textContent = 'İzin Reddet';
+        }
+        new bootstrap.Modal(document.getElementById('onayModal')).show();
+    }
+    </text>
+}
+</script>
+}

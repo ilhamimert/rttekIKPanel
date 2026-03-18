@@ -1,0 +1,40 @@
+@model ArttekIKPanel.Models.ViewModels.BankaHesapFormVM
+@{ ViewData["Title"] = "Banka Hesabı Ekle"; }
+
+<div class="page-header">
+    <div><h1 class="page-title"><i class="bi bi-plus-circle me-2"></i>Banka Hesabı Ekle</h1></div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-left me-1"></i>Geri</a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card-arttek">
+            <div class="card-body">
+                <form asp-action="HesapEkle" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label">Hesap Adı <span class="text-danger">*</span></label>
+                        <input asp-for="HesapAdi" class="form-control" placeholder="Ör: Arttek Vadesiz TL" />
+                        <span asp-validation-for="HesapAdi" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Banka</label>
+                        <select asp-for="BankaAdi" class="form-select"
+                                asp-items="Html.GetEnumSelectList<ArttekIKPanel.Models.Enums.BankaAdi>()"></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">IBAN</label>
+                        <input asp-for="IBAN" class="form-control" placeholder="TR00 0000 0000 0000 0000 0000 00" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Hesap No</label>
+                        <input asp-for="HesapNo" class="form-control" placeholder="Opsiyonel" />
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-save me-2"></i>Kaydet
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

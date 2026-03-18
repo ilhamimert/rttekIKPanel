@@ -1,0 +1,41 @@
+@model ArttekIKPanel.Models.ViewModels.SifreDegistirVM
+@{ ViewData["Title"] = "Şifre Değiştir"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-key me-2 text-primary"></i>Şifre Değiştir</h1>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-5">
+        <div class="card-arttek">
+            <div class="card-body">
+                <form asp-action="SifreDegistir" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="MevcutSifre" class="form-label"></label>
+                        <input asp-for="MevcutSifre" class="form-control" type="password" />
+                        <span asp-validation-for="MevcutSifre" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="YeniSifre" class="form-label"></label>
+                        <input asp-for="YeniSifre" class="form-control" type="password" />
+                        <span asp-validation-for="YeniSifre" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label asp-for="YeniSifreTekrar" class="form-label"></label>
+                        <input asp-for="YeniSifreTekrar" class="form-control" type="password" />
+                        <span asp-validation-for="YeniSifreTekrar" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-check-circle me-2"></i>Şifreyi Güncelle
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,144 @@
+@model ArttekIKPanel.Models.ViewModels.PersonelFormVM
+@{ ViewData["Title"] = "Personel Ekle"; }
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title"><i class="bi bi-person-plus me-2 text-primary"></i>Yeni Personel</h1>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Geri
+    </a>
+</div>
+
+<form asp-action="Ekle" method="post" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger small mb-3"></div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="card-arttek mb-3">
+                <div class="card-header"><i class="bi bi-person me-2"></i>Kişisel Bilgiler</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Ad" class="form-label"></label>
+                            <input asp-for="Ad" class="form-control" />
+                            <span asp-validation-for="Ad" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Soyad" class="form-label"></label>
+                            <input asp-for="Soyad" class="form-control" />
+                            <span asp-validation-for="Soyad" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DogumTarihi" class="form-label"></label>
+                            <input asp-for="DogumTarihi" class="form-control" type="date" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Cinsiyet" class="form-label"></label>
+                            <select asp-for="Cinsiyet" class="form-select"
+                                    asp-items="Html.GetEnumSelectList<ArttekIKPanel.Models.Enums.CinsiyetTuru>()"></select>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Telefon" class="form-label"></label>
+                            <input asp-for="Telefon" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" type="email" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Adres" class="form-label"></label>
+                            <textarea asp-for="Adres" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-arttek mb-3">
+                <div class="card-header"><i class="bi bi-briefcase me-2"></i>İş Bilgileri</div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="IseGirisTarihi" class="form-label"></label>
+                            <input asp-for="IseGirisTarihi" class="form-control" type="date" />
+                            <span asp-validation-for="IseGirisTarihi" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Pozisyon" class="form-label"></label>
+                            <input asp-for="Pozisyon" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Departman" class="form-label"></label>
+                            <input asp-for="Departman" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-check mt-4">
+                                <input asp-for="DenemeSurecindeMi" class="form-check-input" type="checkbox" id="denemeCheck" />
+                                <label asp-for="DenemeSurecindeMi" class="form-check-label"></label>
+                            </div>
+                        </div>
+                        <div class="col-md-6" id="denemeBaslangic">
+                            <label asp-for="DenemeSuresiBaslangic" class="form-label"></label>
+                            <input asp-for="DenemeSuresiBaslangic" class="form-control" type="date" />
+                        </div>
+                        <div class="col-md-6" id="denemeBitis">
+                            <label asp-for="DenemeSuresiBitis" class="form-label"></label>
+                            <input asp-for="DenemeSuresiBitis" class="form-control" type="date" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card-arttek mb-3">
+                <div class="card-header"><i class="bi bi-camera me-2"></i>Fotoğraf</div>
+                <div class="card-body text-center">
+                    <div id="fotoPreview" class="mb-3 d-flex align-items-center justify-content-center"
+                         style="width:100px;height:100px;background:#e5e7eb;border-radius:50%;margin:0 auto;font-size:2rem;color:#9ca3af">
+                        <i class="bi bi-person"></i>
+                    </div>
+                    <input asp-for="FotoFile" class="form-control" type="file" accept="image/*" onchange="previewFoto(this)" />
+                </div>
+            </div>
+            <div class="card-arttek">
+                <div class="card-header"><i class="bi bi-sticky me-2"></i>Notlar</div>
+                <div class="card-body">
+                    <textarea asp-for="Notlar" class="form-control" rows="4" placeholder="Ek notlar..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-3 d-flex gap-2">
+        <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-check-circle me-2"></i>Kaydet
+        </button>
+        <a asp-action="Index" class="btn btn-outline-secondary">İptal</a>
+    </div>
+</form>
+
+@section Scripts {
+<script>
+function previewFoto(input) {
+    if (input.files && input.files[0]) {
+        var reader = new FileReader();
+        reader.onload = function (e) {
+            var prev = document.getElementById('fotoPreview');
+            prev.innerHTML = '<img src="' + e.target.result + '" style="width:100px;height:100px;border-radius:50%;object-fit:cover">';
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+var denemeCheck = document.getElementById('denemeCheck');
+function toggleDeneme() {
+    var show = denemeCheck.checked;
+    document.getElementById('denemeBaslangic').style.display = show ? '' : 'none';
+    document.getElementById('denemeBitis').style.display = show ? '' : 'none';
+}
+denemeCheck.addEventListener('change', toggleDeneme);
+toggleDeneme();
+</script>
+}
