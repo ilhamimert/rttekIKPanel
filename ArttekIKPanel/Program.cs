@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using ArttekIKPanel.Data;
 using ArttekIKPanel.Models.Entities;
 using ArttekIKPanel.Services;
+using ArttekIKPanel.Security;
 using OfficeOpenXml;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -64,10 +65,11 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseStaticFiles();
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseKorumaliYuklemeler();
+app.UseStaticFiles();
 
 app.MapStaticAssets();
 

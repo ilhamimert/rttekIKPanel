@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using ArttekIKPanel.Models.Entities;
 using ArttekIKPanel.Models.ViewModels;
@@ -28,8 +29,22 @@ namespace ArttekIKPanel.Controllers
             _env = env;
         }
 
+        private bool TumPersoneliGorebilir => User.IsInRole("Admin") || User.IsInRole("Muhasebe");
+
+        private async Task<int?> KendiPersonelIdAsync()
+        {
+            var users = HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+            return (await users.GetUserAsync(User))?.PersonelId;
+        }
+
         public async Task<IActionResult> Index()
         {
+            if (!TumPersoneliGorebilir)
+            {
+                var kendi = await KendiPersonelIdAsync();
+                return kendi == null ? Forbid() : RedirectToAction(nameof(Detay), new { id = kendi.Value });
+            }
+
             var personeller = await _personelService.GetAllAsync();
             var vm = personeller.Select(p => new PersonelListeVM
             {
@@ -47,6 +62,8 @@ namespace ArttekIKPanel.Controllers
 
         public async Task<IActionResult> Detay(int id)
         {
+            if (!TumPersoneliGorebilir && await KendiPersonelIdAsync() != id) return Forbid();
+
             var p = await _personelService.GetByIdAsync(id);
             if (p == null) return NotFound();
 

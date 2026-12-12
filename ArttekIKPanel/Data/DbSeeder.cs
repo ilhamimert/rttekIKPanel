@@ -20,8 +20,21 @@ namespace ArttekIKPanel.Data
                     await roleManager.CreateAsync(new IdentityRole(role));
             }
 
+            // Parolalar koda yazılmaz: ortam değişkeni ya da user-secrets ile verilir.
+            var config = serviceProvider.GetRequiredService<IConfiguration>();
+            var ortam = serviceProvider.GetRequiredService<IHostEnvironment>();
+            var adminParola = config["Seed:AdminParola"];
+            var demoParola = config["Seed:DemoParola"];
+            var adminYok = await userManager.FindByEmailAsync("admin@arttek.com") == null;
+
+            if (adminYok && string.IsNullOrWhiteSpace(adminParola))
+            {
+                serviceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DbSeeder").LogWarning(
+                    "Yönetici hesabı oluşturulmadı: Seed:AdminParola tanımlı değil.");
+            }
+
             // Admin kullanıcısı oluştur (Banu Hanım)
-            if (await userManager.FindByEmailAsync("admin@arttek.com") == null)
+            if (adminYok && !string.IsNullOrWhiteSpace(adminParola))
             {
                 var adminUser = new ApplicationUser
                 {
@@ -32,13 +45,15 @@ namespace ArttekIKPanel.Data
                     EmailConfirmed = true,
                     AktifMi = true
                 };
-                var result = await userManager.CreateAsync(adminUser, "Admin@1234!");
+                var result = await userManager.CreateAsync(adminUser, adminParola);
                 if (result.Succeeded)
                     await userManager.AddToRoleAsync(adminUser, "Admin");
             }
 
             // Demo personel ve kullanıcı
-            if (await userManager.FindByEmailAsync("demo@arttek.com") == null)
+            // Demo veriler yalnız geliştirme ortamında.
+            if (ortam.IsDevelopment() && !string.IsNullOrWhiteSpace(demoParola)
+                && await userManager.FindByEmailAsync("demo@arttek.com") == null)
             {
                 // Önce personel kaydı
                 var personel = new Personel
@@ -75,7 +90,7 @@ namespace ArttekIKPanel.Data
                     AktifMi = true,
                     PersonelId = personel.Id
                 };
-                var result = await userManager.CreateAsync(demoUser, "Demo@1234!");
+                var result = await userManager.CreateAsync(demoUser, demoParola);
                 if (result.Succeeded)
                     await userManager.AddToRoleAsync(demoUser, "Personel");
 

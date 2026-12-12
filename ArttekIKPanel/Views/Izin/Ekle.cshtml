@@ -61,6 +61,7 @@
                     <div class="mb-4" id="doktorRaporuDiv">
                         <label class="form-label">Doktor Raporu (Hastalık izni için)</label>
                         <input asp-for="DoktorRaporu" class="form-control" type="file" />
+                        <span asp-validation-for="DoktorRaporu" class="text-danger small"></span>
                     </div>
 
                     <button type="submit" class="btn btn-success w-100">

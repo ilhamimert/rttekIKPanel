@@ -65,6 +65,7 @@
                         </label>
                         <input asp-for="FisGorseli" class="form-control" type="file" accept="image/*,application/pdf"
                                onchange="previewFis(this)" />
+                        <span asp-validation-for="FisGorseli" class="text-danger small"></span>
                         <div id="fisPreview" class="mt-2" style="display:none">
                             <img id="fisImg" style="max-width:200px;max-height:150px;border-radius:8px;border:1px solid #e5e7eb" />
                         </div>

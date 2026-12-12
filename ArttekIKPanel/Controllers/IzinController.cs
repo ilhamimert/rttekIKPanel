@@ -82,6 +82,8 @@ namespace ArttekIKPanel.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Ekle(IzinTalepFormVM vm)
         {
+            if (!ArttekIKPanel.Security.YuklemeGuvenligi.Gecerli(vm.DoktorRaporu))
+                ModelState.AddModelError(nameof(vm.DoktorRaporu), ArttekIKPanel.Security.YuklemeGuvenligi.Aciklama);
             if (!ModelState.IsValid) return View(vm);
 
             var user = await _userManager.GetUserAsync(User);

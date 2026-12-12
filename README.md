@@ -49,6 +49,20 @@ cd rttekIKPanel
 }
 ```
 
+İlk yönetici hesabı için bir parola belirleyin. Parola koda ya da `appsettings.json` içine
+yazılmaz:
+
+```bash
+dotnet user-secrets init --project ArttekIKPanel
+dotnet user-secrets set "Seed:AdminParola" "<güçlü bir parola>" --project ArttekIKPanel
+```
+
+Sunucuda `Seed__AdminParola` ortam değişkenini kullanın. Demo personel hesabı yalnız geliştirme
+ortamında ve `Seed:DemoParola` tanımlıysa oluşur.
+
+> Daha önce kurulmuş bir veritabanında eski varsayılan parolalar geçerliliğini korur:
+> `admin@arttek.com` ve `demo@arttek.com` hesaplarının parolalarını hemen değiştirin.
+
 Uygulamayı başlatın — migration ve seed işlemleri otomatik çalışır:
 
 ```bash
